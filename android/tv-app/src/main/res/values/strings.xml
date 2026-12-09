@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nexus Remote TV</string>
+    <string name="accessibility_service_description">Allows Nexus Remote TV to operate D-pad, Back, Home, Mouse Pointer gestures, and text typing outside the app (on TV Home screen, YouTube, Media Players, and Settings) when you send commands from your Phone or PC.</string>
+</resources>

@@ -1,0 +1,42 @@
+# Reference binaries & built packages (exceed GitHub 100 MB / clean source repo policy)
+*.apk
+*.xapk
+*.aab
+*.ap_
+*.dex
+*.exe
+*.msi
+
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+.idea/
+*.iml
+
+# Windows / .NET
+windows/**/bin/
+windows/**/obj/
+windows/artifacts/
+windows/.vs/
+*.user
+*.suo
+
+# Node.js / Backend
+backend/node_modules/
+backend/dist/
+.env
+*.db
+*.sqlite
+*.db-shm
+*.db-wal
+
+# OS / Temp
+.DS_Store
+Thumbs.db

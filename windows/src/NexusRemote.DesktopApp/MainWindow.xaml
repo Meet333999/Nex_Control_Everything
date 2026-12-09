@@ -1,0 +1,467 @@
+<Window x:Class="NexusRemote.DesktopApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NEXUS REMOTE"
+        Width="1120" Height="740"
+        MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeepBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" Padding="14,18">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,20">
+                    <TextBlock Text="NEXUS REMOTE" FontSize="17" FontWeight="Bold" Foreground="{StaticResource AccentBlueBrush}" />
+                    <TextBlock Text="Ad-Free PC Control" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource NexusCard}" Padding="10" Margin="0,12,0,0" Background="{StaticResource SurfaceElevatedBrush}">
+                    <StackPanel>
+                        <TextBlock Text="HOST STATUS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding ServerStatus}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource SuccessBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel>
+                    <Button Content="Dashboard" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="Dashboard" />
+                    <Button Content="Devices" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="Devices" />
+                    <Button Content="Remote Sessions" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="Remote Sessions" />
+                    <Button Content="File Transfer" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="File Transfer" />
+                    <Button Content="Media" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="Media" />
+                    <Button Content="TV Mode" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,6" Command="{Binding NavigateCommand}" CommandParameter="TV Mode" />
+                    <Button Content="Settings" Style="{StaticResource NexusSecondaryButton}" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="Settings" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Content Area -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="24">
+            <Grid>
+                <!-- DASHBOARD -->
+                <StackPanel x:Name="PanelDashboard">
+                    <DockPanel Margin="0,0,0,18">
+                        <StackPanel>
+                            <TextBlock Text="Dashboard" FontSize="24" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding HostName, StringFormat=Host PC: {0}}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="Pair New Device (QR)" Style="{StaticResource NexusPrimaryButton}" Command="{Binding GeneratePairingQrCommand}" Margin="0,0,8,0" />
+                            <Button Content="Remote Code" Style="{StaticResource NexusSecondaryButton}" Command="{Binding RequestRemotePairingCodeCommand}" Margin="0,0,8,0" />
+                            <Button Content="Disconnect All" Style="{StaticResource NexusDangerButton}" Command="{Binding DisconnectAllCommand}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="{Binding RemotePairingCode}" Foreground="{StaticResource AccentVioletBrush}" FontWeight="SemiBold" Margin="0,0,0,10" />
+
+                    <UniformGrid Columns="3" Margin="0,0,0,16">
+                        <Border Style="{StaticResource NexusCard}" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="CONNECTION &amp; NETWORK" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding NetworkSummary}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding RemoteSignalingStatus, StringFormat=Internet Relay: {0}}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource NexusCard}" Margin="5,0,5,0">
+                            <StackPanel>
+                                <TextBlock Text="SECURITY STATUS" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SecurityStatus}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,6,0,4" />
+                                <TextBlock Text="{Binding CertFingerprint}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource NexusCard}" Margin="10,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="GAMEPAD DRIVER" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding GamepadStatus}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Border Style="{StaticResource NexusCard}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Active Connected Devices" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding ActiveSessions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceElevatedBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                            <DockPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding RemoteIp, StringFormat=IP: {0}}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                                <Button DockPanel.Dock="Right" Content="Disconnect" Style="{StaticResource NexusDangerButton}"
+                                                        Command="{Binding DataContext.DisconnectSessionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" HorizontalAlignment="Right" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource NexusCard}">
+                        <StackPanel>
+                            <TextBlock Text="Recent File Transfers" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding TransferHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="{Binding FileName}" FontWeight="Medium" />
+                                            <TextBlock Text="{Binding Direction}" Margin="12,0,0,0" Foreground="{StaticResource AccentBlueBrush}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- DEVICES -->
+                <StackPanel x:Name="PanelDevices" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Trusted Devices &amp; Permissions" FontSize="24" FontWeight="SemiBold" />
+                        <Button Content="Pair New Device (QR)" Style="{StaticResource NexusPrimaryButton}" Command="{Binding GeneratePairingQrCommand}" HorizontalAlignment="Right" />
+                    </DockPanel>
+
+                    <ItemsControl ItemsSource="{Binding TrustedDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource NexusCard}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding DeviceName}" FontSize="16" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding PairedAtDisplay, StringFormat=Paired: {0}}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Content="Save Permissions" Style="{StaticResource NexusPrimaryButton}" Command="{Binding ApplyPermissionsCommand}" Margin="0,0,8,0" />
+                                                <Button Content="Revoke Device" Style="{StaticResource NexusDangerButton}"
+                                                        Command="{Binding DataContext.RevokeDeviceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <UniformGrid Columns="4">
+                                            <CheckBox Content="Mouse" IsChecked="{Binding AllowMouse}" />
+                                            <CheckBox Content="Keyboard" IsChecked="{Binding AllowKeyboard}" />
+                                            <CheckBox Content="Screen View" IsChecked="{Binding AllowScreenView}" />
+                                            <CheckBox Content="Phone Mirror" IsChecked="{Binding AllowPhoneMirror}" />
+                                            <CheckBox Content="File Browse" IsChecked="{Binding AllowFileBrowse}" />
+                                            <CheckBox Content="File Transfer" IsChecked="{Binding AllowFileTransfer}" />
+                                            <CheckBox Content="Media &amp; TV" IsChecked="{Binding AllowMediaControl}" />
+                                            <CheckBox Content="Gamepad" IsChecked="{Binding AllowGamepad}" />
+                                        </UniformGrid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- REMOTE SESSIONS -->
+                <StackPanel x:Name="PanelSessions" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Remote Sessions &amp; History" FontSize="24" FontWeight="SemiBold" />
+                        <Button Content="Disconnect All Active" Style="{StaticResource NexusDangerButton}" Command="{Binding DisconnectAllCommand}" HorizontalAlignment="Right" />
+                    </DockPanel>
+                    <Border Style="{StaticResource NexusCard}">
+                        <ItemsControl ItemsSource="{Binding SessionHistory}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" Width="180" />
+                                        <TextBlock Text="{Binding RemoteEndpoint}" Foreground="{StaticResource TextSecondaryBrush}" Width="160" />
+                                        <TextBlock Text="{Binding ConnectedAtUtc}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DisconnectReason}" Foreground="{StaticResource AccentVioletBrush}" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+
+                <!-- FILE TRANSFER -->
+                <StackPanel x:Name="PanelFiles" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="File Transfer &amp; Allowed Folders" FontSize="24" FontWeight="SemiBold" />
+                        <Button Content="+ Add Allowed Folder" Style="{StaticResource NexusPrimaryButton}" Command="{Binding AddAllowedFolderCommand}" HorizontalAlignment="Right" />
+                    </DockPanel>
+
+                    <Border Style="{StaticResource NexusCard}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Configured Allowed Folders (Android can browse &amp; transfer only inside these paths)" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding AllowedFolders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding FullPath}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource NexusSecondaryButton}"
+                                                    Command="{Binding DataContext.RemoveAllowedFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" HorizontalAlignment="Right" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource NexusCard}">
+                        <StackPanel>
+                            <TextBlock Text="Transfer Audit Log" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding TransferHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="{Binding FileName}" FontWeight="Medium" Width="260" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Direction}" Width="120" Foreground="{StaticResource AccentBlueBrush}" />
+                                            <TextBlock Text="{Binding Status}" Width="120" />
+                                            <TextBlock Text="{Binding Sha256}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- MEDIA -->
+                <StackPanel x:Name="PanelMedia" Visibility="Collapsed">
+                    <TextBlock Text="Media Control" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+                    <Border Style="{StaticResource NexusCard}">
+                        <StackPanel>
+                            <TextBlock Text="NOW PLAYING (WINDOWS GSMTC)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding MediaNowPlaying}" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,16" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Previous" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="prev" Margin="0,0,8,0" />
+                                <Button Content="Play / Pause" Style="{StaticResource NexusPrimaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="play_pause" Margin="0,0,8,0" />
+                                <Button Content="Stop" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="stop" Margin="0,0,8,0" />
+                                <Button Content="Next" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="next" Margin="0,0,16,0" />
+                                <Button Content="Vol -" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="vol_down" Margin="0,0,6,0" />
+                                <Button Content="Mute" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="mute" Margin="0,0,6,0" />
+                                <Button Content="Vol +" Style="{StaticResource NexusSecondaryButton}" Command="{Binding MediaActionCommand}" CommandParameter="vol_up" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- TV MODE -->
+                <StackPanel x:Name="PanelTvMode" Visibility="Collapsed">
+                    <TextBlock Text="TV Mode Hub &amp; Android TV Companion" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+                    <!-- Connect & Control Android TV Card -->
+                    <Border Style="{StaticResource NexusCard}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="Connect to Nexus Remote TV (Android TV)" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="Scan Wi-Fi TVs" Style="{StaticResource NexusPrimaryButton}" Command="{Binding DiscoverTvsCommand}" Margin="0,0,8,0" />
+                                    <Button Content="Disconnect TV" Style="{StaticResource NexusSecondaryButton}" Command="{Binding DisconnectFromTvCommand}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding TvClientStatus}" Foreground="{StaticResource AccentBlueBrush}" FontWeight="SemiBold" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          ItemsSource="{Binding DiscoveredTvHosts}"
+                                          SelectedItem="{Binding SelectedTvHost}"
+                                          DisplayMemberPath="DisplayLabel"
+                                          Height="34" />
+                                <TextBox Grid.Column="2"
+                                         Text="{Binding TvManualIp, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Optional TV IP address (e.g. 192.168.1.50)"
+                                         Height="34" />
+                                <Button Grid.Column="4" Content="Find IP" Style="{StaticResource NexusSecondaryButton}" Command="{Binding ProbeTvByIpCommand}" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="6-Digit TV PIN (if new):" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                                <TextBox Text="{Binding TvPairingPin, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,10,0" Height="32" />
+                                <Button Content="Pair &amp; Connect TV" Style="{StaticResource NexusPrimaryButton}" Command="{Binding ConnectToTvCommand}" Margin="0,0,10,0" />
+                                <Button Content="Toggle Cast PC Screen to TV" Style="{StaticResource NexusSecondaryButton}" Command="{Binding ToggleCastScreenToTvCommand}" Margin="0,0,10,0" />
+                                <Button Content="Send File / Video to TV" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendFileToTvCommand}" />
+                            </StackPanel>
+
+                            <Separator Margin="0,4,0,10" Background="{StaticResource BorderBrush}" />
+
+                            <TextBlock Text="TV Remote Control &amp; Ad-Block Browser Link" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <WrapPanel Margin="0,0,0,10">
+                                <Button Content="Up" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="up" Margin="0,0,6,6" />
+                                <Button Content="Down" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="down" Margin="0,0,6,6" />
+                                <Button Content="Left" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="left" Margin="0,0,6,6" />
+                                <Button Content="Right" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="right" Margin="0,0,6,6" />
+                                <Button Content="OK" Style="{StaticResource NexusPrimaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="ok" Margin="0,0,12,6" />
+                                <Button Content="Back" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="back" Margin="0,0,6,6" />
+                                <Button Content="Home" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="home" Margin="0,0,6,6" />
+                                <Button Content="Recents" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="recents" Margin="0,0,6,6" />
+                                <Button Content="Menu" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvRemoteCommand}" CommandParameter="menu" Margin="0,0,12,6" />
+                                <Button Content="Vol -" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvMediaCommand}" CommandParameter="vol_down" Margin="0,0,6,6" />
+                                <Button Content="Mute" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvMediaCommand}" CommandParameter="mute" Margin="0,0,6,6" />
+                                <Button Content="Vol +" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvMediaCommand}" CommandParameter="vol_up" Margin="0,0,6,6" />
+                                <Button Content="Play/Pause" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvMediaCommand}" CommandParameter="play_pause" Margin="0,0,6,6" />
+                            </WrapPanel>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding TvSendLinkUrl, UpdateSourceTrigger=PropertyChanged}" ToolTip="https://... to open in TV Ad-Block Browser" Height="32" />
+                                <Button Grid.Column="2" Content="Open Link in TV Browser" Style="{StaticResource NexusPrimaryButton}" Command="{Binding SendTvLinkCommand}" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding TvSendTextDraft, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type text into TV search / URL bar" Height="32" />
+                                <Button Grid.Column="2" Content="Type Text on TV" Style="{StaticResource NexusSecondaryButton}" Command="{Binding SendTvTextCommand}" />
+                            </Grid>
+
+                            <Separator Margin="0,2,0,10" Background="{StaticResource BorderBrush}" />
+
+                            <!-- TV Touchpad & Take Control Mode -->
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="Touchpad &amp; Full PC Mouse Takeover" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="Sensitivity:" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <Slider Minimum="0.5" Maximum="3.0" Value="{Binding TvMouseSensitivity}" Width="110" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="Take Control (Send PC Mouse to TV) [ESC to Exit]"
+                                            Style="{StaticResource NexusPrimaryButton}"
+                                            Command="{Binding TakeControlOfTvCommand}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border x:Name="TvTouchpadSurface"
+                                    Height="150"
+                                    CornerRadius="10"
+                                    Background="#FF0D1117"
+                                    BorderBrush="{StaticResource AccentBlueBrush}"
+                                    BorderThickness="1"
+                                    Cursor="Hand"
+                                    MouseDown="TvTouchpad_MouseDown"
+                                    MouseMove="TvTouchpad_MouseMove"
+                                    MouseUp="TvTouchpad_MouseUp"
+                                    MouseWheel="TvTouchpad_MouseWheel">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock Text="TV Touchpad Area (Move / Click / Scroll)"
+                                               Foreground="White"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" />
+                                    <TextBlock Text="Drag here to move the TV cursor, Left Click = Tap, Right Click = TV Back, Wheel = Scroll — or press 'Take Control' above to capture your full PC mouse (ESC to release)."
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               FontSize="11.5"
+                                               Margin="12,4,12,0"
+                                               TextWrapping="Wrap"
+                                               HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource NexusCard}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="{Binding TvBannerMessage}" FontWeight="SemiBold" Foreground="{StaticResource AccentBlueBrush}" />
+                            <TextBlock Text="Videos sent from Android TV Mode are queued here and played in the integrated NEXUS TV Video Player. Links are validated strictly for http/https." Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource NexusCard}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Received Links History" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding LinkHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Url}" Foreground="{StaticResource AccentBlueBrush}" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+                                                <TextBlock Text="{Binding SenderDeviceName, StringFormat=From: {0}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Button DockPanel.Dock="Right" Content="Open in Browser" Style="{StaticResource NexusSecondaryButton}"
+                                                    Command="{Binding DataContext.OpenReceivedLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" HorizontalAlignment="Right" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource NexusCard}">
+                        <StackPanel>
+                            <TextBlock Text="TV Video Queue" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding VideoQueue}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding FileName}" Margin="0,0,0,4" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- SETTINGS -->
+                <StackPanel x:Name="PanelSettings" Visibility="Collapsed">
+                    <TextBlock Text="Settings" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+                    <Border Style="{StaticResource NexusCard}">
+                        <StackPanel>
+                            <TextBlock Text="Connection &amp; Discovery" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <CheckBox Content="Enable Automatic LAN Discovery (UDP 48777)" IsChecked="{Binding LanDiscoveryEnabled}" />
+                            <CheckBox Content="Minimize to System Tray when closing window" IsChecked="{Binding MinimizeToTrayOnClose}" />
+                            <CheckBox Content="Show notification on incoming file transfers" IsChecked="{Binding TransferNotificationsEnabled}" />
+
+                            <Separator Margin="0,14" Background="{StaticResource BorderBrush}" />
+                            <TextBlock Text="Optional Remote Internet Signaling (Node.js Backend)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <CheckBox Content="Enable Remote Signaling Server (not needed for local Wi-Fi)" IsChecked="{Binding RemoteSignalingEnabled}" />
+                            <TextBlock Text="Signaling WebSocket URL (e.g. wss://signal.yourdomain.com):" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,4" />
+                            <TextBox Text="{Binding RemoteSignalingUrl}" Margin="0,0,0,14" />
+
+                            <Button Content="Save Settings" Style="{StaticResource NexusPrimaryButton}" Command="{Binding SaveSettingsCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- QR PAIRING MODAL OVERLAY -->
+        <Grid Grid.ColumnSpan="2" Background="#CC090C10" Visibility="{Binding IsQrModalOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource NexusCard}" Width="400" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="Scan with NEXUS REMOTE Android" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding QrCountdownText}" FontSize="12" Foreground="{StaticResource AccentBlueBrush}" HorizontalAlignment="Center" Margin="0,6,0,16" />
+                    <Border Background="White" Padding="12" CornerRadius="10" HorizontalAlignment="Center">
+                        <Image Source="{Binding QrCodeImage}" Width="240" Height="240" />
+                    </Border>
+                    <TextBlock Text="After scanning, confirm the pairing prompt on this PC." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,14,0,16" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="Regenerate QR" Style="{StaticResource NexusSecondaryButton}" Command="{Binding GeneratePairingQrCommand}" Margin="0,0,10,0" />
+                        <Button Content="Close" Style="{StaticResource NexusPrimaryButton}" Command="{Binding CloseQrModalCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NexusRemote.DeviceDiscovery</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+  </ItemGroup>
+</Project>

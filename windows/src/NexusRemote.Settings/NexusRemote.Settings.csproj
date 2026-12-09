@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NexusRemote.Settings</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\NexusRemote.Security\NexusRemote.Security.csproj" />
+  </ItemGroup>
+</Project>

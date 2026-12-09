@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.Security\NexusRemote.Security.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.Settings\NexusRemote.Settings.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.DeviceDiscovery\NexusRemote.DeviceDiscovery.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.FileTransfer\NexusRemote.FileTransfer.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.RemoteInput\NexusRemote.RemoteInput.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.MediaStreaming\NexusRemote.MediaStreaming.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.TVMode\NexusRemote.TVMode.csproj" />
+    <ProjectReference Include="..\..\src\NexusRemote.Networking\NexusRemote.Networking.csproj" />
+  </ItemGroup>
+</Project>

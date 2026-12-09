@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>NexusRemote.DesktopApp</RootNamespace>
+    <AssemblyName>NexusRemote</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\NexusRemote.Security\NexusRemote.Security.csproj" />
+    <ProjectReference Include="..\NexusRemote.Settings\NexusRemote.Settings.csproj" />
+    <ProjectReference Include="..\NexusRemote.DeviceDiscovery\NexusRemote.DeviceDiscovery.csproj" />
+    <ProjectReference Include="..\NexusRemote.Networking\NexusRemote.Networking.csproj" />
+    <ProjectReference Include="..\NexusRemote.RemoteInput\NexusRemote.RemoteInput.csproj" />
+    <ProjectReference Include="..\NexusRemote.ScreenCapture\NexusRemote.ScreenCapture.csproj" />
+    <ProjectReference Include="..\NexusRemote.FileTransfer\NexusRemote.FileTransfer.csproj" />
+    <ProjectReference Include="..\NexusRemote.MediaStreaming\NexusRemote.MediaStreaming.csproj" />
+    <ProjectReference Include="..\NexusRemote.TVMode\NexusRemote.TVMode.csproj" />
+  </ItemGroup>
+</Project>

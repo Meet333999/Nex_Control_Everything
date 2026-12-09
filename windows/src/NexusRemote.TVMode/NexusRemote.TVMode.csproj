@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NexusRemote.TVMode</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\NexusRemote.MediaStreaming\NexusRemote.MediaStreaming.csproj" />
+    <ProjectReference Include="..\NexusRemote.RemoteInput\NexusRemote.RemoteInput.csproj" />
+    <ProjectReference Include="..\NexusRemote.Settings\NexusRemote.Settings.csproj" />
+  </ItemGroup>
+</Project>

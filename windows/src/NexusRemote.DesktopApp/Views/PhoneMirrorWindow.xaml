@@ -1,0 +1,22 @@
+<Window x:Class="NexusRemote.DesktopApp.Views.PhoneMirrorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NEXUS REMOTE — Phone Screen Mirror"
+        Width="440" Height="820"
+        MinWidth="320" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeepBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+            <DockPanel>
+                <TextBlock x:Name="StatusHeader" Text="Phone Screen Projection" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="ResLabel" Text="Waiting for frames..." Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <Image x:Name="FrameImage" Grid.Row="1" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="8" />
+    </Grid>
+</Window>

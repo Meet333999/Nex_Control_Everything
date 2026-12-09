@@ -1,0 +1,37 @@
+<Window x:Class="NexusRemote.DesktopApp.Views.PairingApprovalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Confirm Device Pairing"
+        Width="440" Height="470"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgDeepBrush}"
+        Topmost="True">
+    <Border Margin="16" Style="{StaticResource NexusCard}">
+        <StackPanel>
+            <TextBlock Text="PAIRING REQUEST" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBlueBrush}" />
+            <TextBlock x:Name="DeviceNameText" Text="Android Device" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,2" />
+            <TextBlock x:Name="DeviceIdText" Text="ID: ..." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14" />
+
+            <TextBlock Text="Select granted permissions for this device:" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <CheckBox x:Name="ChkMouse" Content="Mouse &amp; Touchpad Control" IsChecked="True" />
+            <CheckBox x:Name="ChkKeyboard" Content="Keyboard &amp; Clipboard Push" IsChecked="True" />
+            <CheckBox x:Name="ChkScreen" Content="View PC Screen (Remote Desktop)" IsChecked="True" />
+            <CheckBox x:Name="ChkPhoneMirror" Content="Mirror Phone Screen to PC" IsChecked="True" />
+            <CheckBox x:Name="ChkFileBrowse" Content="Browse Allowed Folders" IsChecked="True" />
+            <CheckBox x:Name="ChkFileTransfer" Content="Send &amp; Receive Files" IsChecked="True" />
+            <CheckBox x:Name="ChkMedia" Content="Media, TV Mode &amp; Link Sharing" IsChecked="True" />
+            <CheckBox x:Name="ChkGamepad" Content="Virtual Game Controller" IsChecked="True" />
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Decline" Style="{StaticResource NexusSecondaryButton}" Click="OnDeclineClick" />
+                <Button Grid.Column="2" Content="Approve Pairing" Style="{StaticResource NexusPrimaryButton}" Click="OnApproveClick" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

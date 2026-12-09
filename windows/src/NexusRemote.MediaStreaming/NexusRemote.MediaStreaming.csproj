@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NexusRemote.MediaStreaming</RootNamespace>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\NexusRemote.Settings\NexusRemote.Settings.csproj" />
+  </ItemGroup>
+</Project>

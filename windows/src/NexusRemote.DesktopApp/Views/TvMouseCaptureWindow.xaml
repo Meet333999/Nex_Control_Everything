@@ -1,0 +1,49 @@
+<Window x:Class="NexusRemote.DesktopApp.Views.TvMouseCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nexus TV Touchpad Takeover"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#28090C10"
+        WindowState="Maximized"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize">
+    <Grid>
+        <Border VerticalAlignment="Top"
+                HorizontalAlignment="Center"
+                Margin="0,24,0,0"
+                Padding="22,12"
+                CornerRadius="14"
+                Background="#EE141923"
+                BorderBrush="#FF3B82F6"
+                BorderThickness="1.5">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse Width="10" Height="10" Fill="#FF22C55E" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <StackPanel>
+                    <TextBlock x:Name="TxtTitle"
+                               Text="PC Mouse Captured → Controlling Android TV"
+                               Foreground="White"
+                               FontSize="15"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Move Mouse/Touchpad = Move TV Cursor  •  Left Click = Tap/Drag  •  Right Click = TV Back  •  Wheel = Scroll  •  Type = TV Text"
+                               Foreground="#FF9CA3AF"
+                               FontSize="12"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Margin="18,0,0,0"
+                        Padding="12,6"
+                        CornerRadius="8"
+                        Background="#33EF4444"
+                        BorderBrush="#FFEF4444"
+                        BorderThickness="1"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="Press ESC to return to PC"
+                               Foreground="#FFFCA5A5"
+                               FontWeight="Bold"
+                               FontSize="13" />
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

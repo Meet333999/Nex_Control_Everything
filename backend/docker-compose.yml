@@ -1,0 +1,32 @@
+services:
+  signaling:
+    build: .
+    container_name: nexus-remote-signaling
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8443}:8443"
+    env_file:
+      - .env
+    volumes:
+      - nexus_data:/data
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: nexus-remote-coturn
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-port=3478
+      - --min-port=49152
+      - --max-port=49252
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-change-me}
+      - --realm=${TURN_HOST:-nexusremote.local}
+      - --no-cli
+      - --no-tlsv1
+      - --no-tlsv1_1
+
+volumes:
+  nexus_data:

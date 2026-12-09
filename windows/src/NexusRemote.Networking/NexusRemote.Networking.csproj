@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>NexusRemote.Networking</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexusRemote.Core\NexusRemote.Core.csproj" />
+    <ProjectReference Include="..\NexusRemote.Security\NexusRemote.Security.csproj" />
+    <ProjectReference Include="..\NexusRemote.Settings\NexusRemote.Settings.csproj" />
+    <ProjectReference Include="..\NexusRemote.FileTransfer\NexusRemote.FileTransfer.csproj" />
+    <ProjectReference Include="..\NexusRemote.RemoteInput\NexusRemote.RemoteInput.csproj" />
+    <ProjectReference Include="..\NexusRemote.ScreenCapture\NexusRemote.ScreenCapture.csproj" />
+    <ProjectReference Include="..\NexusRemote.MediaStreaming\NexusRemote.MediaStreaming.csproj" />
+    <ProjectReference Include="..\NexusRemote.TVMode\NexusRemote.TVMode.csproj" />
+  </ItemGroup>
+</Project>
