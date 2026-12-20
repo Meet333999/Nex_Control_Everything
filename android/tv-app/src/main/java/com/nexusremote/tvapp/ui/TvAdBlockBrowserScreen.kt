@@ -110,6 +110,14 @@ private val defaultBookmarks = listOf(
     QuickBookmark("Twitch", "https://www.twitch.tv")
 )
 
+private val TRANSPARENT_1X1_GIF: ByteArray = byteArrayOf(
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00,
+    0x80.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+    0x21, 0xF9.toByte(), 0x04, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x2C, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+    0x00, 0x02, 0x02, 0x44, 0x01, 0x00, 0x3B
+)
+
 /**
  * Android TV In-App Browser powered by a full uBlock Origin-style filter & scriptlet engine:
  * - Parses ABP / uBO filter lists (EasyList, uAssets, Peter Lowe) + auto-updater
@@ -152,6 +160,7 @@ fun TvAdBlockBrowserScreen(
     var siteTrusted by remember { mutableStateOf(false) }
     var strict3pEnabled by remember { mutableStateOf(uboEngine.strictThirdPartyScriptsAndFrames) }
     var killOverlaysEnabled by remember { mutableStateOf(uboEngine.killOverlayClickHijacks) }
+    var youtubeAdSkipEnabled by remember { mutableStateOf(uboEngine.youtubeAdSkipEnabled) }
     var sameSiteRedirectLock by remember { mutableStateOf(true) }
     var zapperActive by remember { mutableStateOf(false) }
 
@@ -197,7 +206,16 @@ fun TvAdBlockBrowserScreen(
                 setSupportMultipleWindows(true)
                 javaScriptCanOpenWindowsAutomatically = false
                 cacheMode = WebSettings.LOAD_DEFAULT
-                userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                // Preserve the TV WebView's real Chromium version (important on Android 9 TVs)
+                // while presenting a desktop Linux UA so YouTube/video sites render TV-friendly layout
+                // without serving unsupported newer JS syntax.
+                val defaultUa = userAgentString.orEmpty()
+                val chromeMatch = Regex("""Chrome/\d+\.\d+\.\d+\.\d+""").find(defaultUa)?.value
+                userAgentString = if (chromeMatch != null) {
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chromeMatch Safari/537.36"
+                } else {
+                    defaultUa.replace("; wv", "").replace("Mobile ", "")
+                }
             }
 
             addJavascriptInterface(object {
@@ -214,6 +232,56 @@ fun TvAdBlockBrowserScreen(
         }
     }
 
+    fun resolvePageContextUrl(request: WebResourceRequest?): String {
+        val headers = request?.requestHeaders
+        val referer = headers?.entries?.firstOrNull { it.key.equals("Referer", ignoreCase = true) }?.value
+        return if (!referer.isNullOrBlank()) referer else currentPageUrlRef.get()
+    }
+
+    fun buildBlockedResponse(type: RequestType): WebResourceResponse {
+        return when (type) {
+            RequestType.SCRIPT -> WebResourceResponse(
+                "application/javascript",
+                "utf-8",
+                ByteArrayInputStream("/*blocked*/".toByteArray(Charsets.UTF_8))
+            )
+            RequestType.STYLESHEET -> WebResourceResponse(
+                "text/css",
+                "utf-8",
+                ByteArrayInputStream(ByteArray(0))
+            )
+            RequestType.IMAGE -> WebResourceResponse(
+                "image/gif",
+                null,
+                ByteArrayInputStream(TRANSPARENT_1X1_GIF)
+            )
+            RequestType.XHR -> WebResourceResponse(
+                "application/json",
+                "utf-8",
+                ByteArrayInputStream("{}".toByteArray(Charsets.UTF_8))
+            )
+            else -> WebResourceResponse(
+                "text/plain",
+                "utf-8",
+                ByteArrayInputStream(ByteArray(0))
+            )
+        }
+    }
+
+    fun injectShieldScripts(view: WebView?) {
+        val host = currentHost()
+        if (uboEngine.isSiteTrusted(host)) return
+        val selectors = uboEngine.getCosmeticSelectorsForHost(host)
+        view?.evaluateJavascript(
+            UBlockScriptlets.buildBootstrapScript(
+                cosmeticSelectors = selectors,
+                killOverlays = uboEngine.killOverlayClickHijacks,
+                youtubeAdSkip = uboEngine.youtubeAdSkipEnabled
+            ),
+            null
+        )
+    }
+
     // Plug ServiceWorker bypass leak on Android 7.0+ (including Android 9 TV)
     DisposableEffect(uboEngine) {
         runCatching {
@@ -222,12 +290,12 @@ fun TvAdBlockBrowserScreen(
                 override fun shouldInterceptRequest(request: WebResourceRequest?): WebResourceResponse? {
                     val url = request?.url?.toString() ?: return null
                     val type = UBlockFilterEngine.classifyRequest(url, request.isForMainFrame, request.requestHeaders)
-                    val decision = uboEngine.evaluateRequest(url, currentPageUrlRef.get(), type)
+                    val decision = uboEngine.evaluateRequest(url, resolvePageContextUrl(request), type)
                     if (decision.blocked) {
                         webView.post {
                             recordBlocked(url, decision.matchedRule ?: "sw-block", decision.listSource ?: "uBO SW")
                         }
-                        return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                        return buildBlockedResponse(type)
                     }
                     return super.shouldInterceptRequest(request)
                 }
@@ -264,12 +332,12 @@ fun TvAdBlockBrowserScreen(
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 val url = request?.url?.toString() ?: return null
                 val type = UBlockFilterEngine.classifyRequest(url, request.isForMainFrame, request.requestHeaders)
-                val decision = uboEngine.evaluateRequest(url, currentPageUrlRef.get(), type)
+                val decision = uboEngine.evaluateRequest(url, resolvePageContextUrl(request), type)
                 if (decision.blocked) {
                     view?.post {
                         recordBlocked(url, decision.matchedRule ?: "matched", decision.listSource ?: "uBO")
                     }
-                    return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                    return buildBlockedResponse(type)
                 }
                 return super.shouldInterceptRequest(view, request)
             }
@@ -311,13 +379,7 @@ fun TvAdBlockBrowserScreen(
                 }
                 val host = currentHost()
                 siteTrusted = uboEngine.isSiteTrusted(host)
-                if (!siteTrusted) {
-                    val selectors = uboEngine.getCosmeticSelectorsForHost(host)
-                    view?.evaluateJavascript(
-                        UBlockScriptlets.buildBootstrapScript(selectors, uboEngine.killOverlayClickHijacks),
-                        null
-                    )
-                }
+                injectShieldScripts(view)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -328,11 +390,7 @@ fun TvAdBlockBrowserScreen(
                 val host = currentHost()
                 siteTrusted = uboEngine.isSiteTrusted(host)
                 if (!siteTrusted) {
-                    val selectors = uboEngine.getCosmeticSelectorsForHost(host)
-                    view?.evaluateJavascript(
-                        UBlockScriptlets.buildBootstrapScript(selectors, uboEngine.killOverlayClickHijacks),
-                        null
-                    )
+                    injectShieldScripts(view)
                     if (zapperActive) {
                         view?.evaluateJavascript(UBlockScriptlets.buildZapperToggleScript(true), null)
                     }
@@ -343,6 +401,10 @@ fun TvAdBlockBrowserScreen(
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 loadProgress = newProgress
+                // Inject early during document parsing so pop-under & YouTube ad scripts get neutralized fast
+                if (newProgress == 15 || newProgress == 35 || newProgress == 65) {
+                    injectShieldScripts(view)
+                }
             }
 
             override fun onReceivedTitle(view: WebView?, title: String?) {
@@ -677,7 +739,13 @@ fun TvAdBlockBrowserScreen(
                                     modifier = Modifier.height(32.dp)
                                 ) {
                                     Text(
-                                        if (braveInstallInProgress) "Downloading..." else "Install Official Brave APK",
+                                        if (braveInstallInProgress) {
+                                            "Downloading..."
+                                        } else if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.P) {
+                                            "Install Brave (Android 9)"
+                                        } else {
+                                            "Install Official Brave APK"
+                                        },
                                         fontSize = 12.sp
                                     )
                                 }
@@ -805,6 +873,25 @@ fun TvAdBlockBrowserScreen(
                                             onCheckedChange = { enabled ->
                                                 killOverlaysEnabled = enabled
                                                 listManager.setKillOverlays(enabled)
+                                                webView.reload()
+                                            }
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("YouTube Ad Skip & Strip", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                            Text("Strips ad payloads, mutes/skips video ads & hides promos", color = NexusColors.TextSecondary, fontSize = 11.sp)
+                                        }
+                                        Switch(
+                                            checked = youtubeAdSkipEnabled,
+                                            onCheckedChange = { enabled ->
+                                                youtubeAdSkipEnabled = enabled
+                                                listManager.setYoutubeAdSkip(enabled)
                                                 webView.reload()
                                             }
                                         )

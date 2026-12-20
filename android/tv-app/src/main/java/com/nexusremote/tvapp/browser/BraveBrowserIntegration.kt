@@ -103,26 +103,48 @@ object BraveBrowserIntegration {
         }.getOrDefault(false)
     }
 
+    private const val LAST_ANDROID_9_BRAVE_TAG = "v1.80.126"
+
     /**
-     * Fetches the latest official Brave Android APK matching the TV's CPU ABI from GitHub Releases,
-     * saves it into app-private filesDir/tv_received, and launches the Android APK installer prompt.
+     * Fetches the official Brave Android APK matching the TV's CPU ABI and Android OS version
+     * from GitHub Releases, saves it into app-private filesDir/tv_received, and launches the
+     * Android APK installer prompt.
+     *
+     * Important: Brave v1.81+ dropped Android 9 (Pie, API 28), so Android 9 TVs are pinned to
+     * v1.80.126 (the final official Android 9-compatible release).
      */
     suspend fun downloadAndInstallLatestBrave(
         context: Context,
         onStatus: (String) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            onStatus("Checking official Brave Browser release on GitHub...")
-            val releasesReq = Request.Builder()
-                .url("https://api.github.com/repos/brave/brave-browser/releases?per_page=15")
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "NexusRemoteTV/1.0")
-                .get()
-                .build()
-
-            val releases = http.newCall(releasesReq).execute().use { resp ->
-                if (!resp.isSuccessful) error("GitHub API HTTP ${resp.code}")
-                json.decodeFromString<List<GitHubReleaseDto>>(resp.body!!.string())
+            val isAndroid9OrOlder = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
+            val releases: List<GitHubReleaseDto> = if (isAndroid9OrOlder) {
+                onStatus("Finding Brave $LAST_ANDROID_9_BRAVE_TAG (final Android 9 release)...")
+                val tagReq = Request.Builder()
+                    .url("https://api.github.com/repos/brave/brave-browser/releases/tags/$LAST_ANDROID_9_BRAVE_TAG")
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "NexusRemoteTV/1.0")
+                    .get()
+                    .build()
+                listOf(
+                    http.newCall(tagReq).execute().use { resp ->
+                        if (!resp.isSuccessful) error("GitHub API HTTP ${resp.code} for $LAST_ANDROID_9_BRAVE_TAG")
+                        json.decodeFromString<GitHubReleaseDto>(resp.body!!.string())
+                    }
+                )
+            } else {
+                onStatus("Checking official Brave Browser release on GitHub...")
+                val releasesReq = Request.Builder()
+                    .url("https://api.github.com/repos/brave/brave-browser/releases?per_page=15")
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "NexusRemoteTV/1.0")
+                    .get()
+                    .build()
+                http.newCall(releasesReq).execute().use { resp ->
+                    if (!resp.isSuccessful) error("GitHub API HTTP ${resp.code}")
+                    json.decodeFromString<List<GitHubReleaseDto>>(resp.body!!.string())
+                }
             }
 
             val abis = Build.SUPPORTED_ABIS.map { it.lowercase() }
@@ -130,8 +152,8 @@ object BraveBrowserIntegration {
             val isX86_64 = abis.any { it.contains("x86_64") }
             val isX86 = !isX86_64 && abis.any { it == "x86" }
 
-            // Android 9 (API 28) works great with Bravearm64Universal or BraveMonoarm64 on arm64,
-            // and BraveMonoarm on 32-bit Android TVs.
+            // Android 9 (API 28) works best with Bravearm64Universal/BraveMonoarm64 on arm64,
+            // and BraveMonoarm on 32-bit Android TVs (very common on Android 9 TV boxes).
             val preferredNames = when {
                 isArm64 -> listOf("Bravearm64Universal.apk", "BraveMonoarm64.apk", "Bravearm64.apk")
                 isX86_64 -> listOf("BraveMonox64.apk", "Bravex64.apk")

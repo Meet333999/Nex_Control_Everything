@@ -119,6 +119,37 @@
 ||zedo.com^
 
 ! Video Player & Streaming Pre-Roll / Ad URL Paths
+||googleads.g.doubleclick.net^$important
+||pubads.g.doubleclick.net^$important
+||securepubads.g.doubleclick.net^$important
+||static.doubleclick.net^$important
+||ad.doubleclick.net^$important
+||s0.2mdn.net^$important
+||pagead2.googlesyndication.com^$important
+||tpc.googlesyndication.com^$important
+||adservice.google.com^$important
+||imasdk.googleapis.com^$important
+||youtube.com/pagead/$important
+||youtube.com/api/stats/ads$important
+||youtube.com/api/stats/atr$important
+||youtube.com/ptracking$important
+||youtube.com/get_midroll_info$important
+||youtube.com/youtubei/v1/player/ad_break$important
+||doubleclick.net^$third-party,important
+||googlesyndication.com^$third-party,important
+||popads.net^$third-party,important
+||popcash.net^$third-party,important
+||propellerads.com^$third-party,important
+||adsterra.com^$third-party,important
+||exoclick.com^$third-party,important
+||syndication.exoclick.com^$important
+||realsrv.com^$third-party,important
+||monetag.com^$third-party,important
+||clickadu.com^$third-party,important
+||hilltopads.net^$third-party,important
+||admaven.com^$third-party,important
+||trafficjunky.net^$third-party,important
+||juicyads.com^$third-party,important
 /pagead/$script,xhr,image,subdocument
 /gampad/$script,xhr,subdocument,media
 /ptracking$xhr,other

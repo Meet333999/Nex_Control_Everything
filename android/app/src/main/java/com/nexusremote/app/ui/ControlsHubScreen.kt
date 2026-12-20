@@ -2,19 +2,26 @@ package com.nexusremote.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Mouse
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.nexusremote.core.network.NexusConnectionManager
 import com.nexusremote.core.storage.NexusDao
 import com.nexusremote.core.storage.NexusSettings
+import com.nexusremote.core.ui.components.NexusChip
 import com.nexusremote.core.ui.theme.NexusColors
 import com.nexusremote.gamecontroller.GameControllerScreen
 import com.nexusremote.remotecontrol.KeyboardScreen
@@ -23,13 +30,13 @@ import com.nexusremote.remotecontrol.TouchpadScreen
 import com.nexusremote.screenmirroring.PhoneMirrorControlScreen
 import com.nexusremote.screenmirroring.RemoteDesktopScreen
 
-enum class ControlTab(val id: String, val label: String) {
-    TOUCHPAD("touchpad", "Touchpad"),
-    KEYBOARD("keyboard", "Keyboard"),
-    DESKTOP("desktop", "PC Screen"),
-    PHONE_MIRROR("phone_mirror", "Phone Mirror"),
-    MEDIA("media", "Media"),
-    GAMEPAD("gamepad", "Gamepad")
+enum class ControlTab(val id: String, val label: String, val icon: ImageVector) {
+    TOUCHPAD("touchpad", "Touchpad", Icons.Default.Mouse),
+    KEYBOARD("keyboard", "Keyboard", Icons.Default.Keyboard),
+    DESKTOP("desktop", "PC Screen", Icons.Default.Cast),
+    PHONE_MIRROR("phone_mirror", "Phone Mirror", Icons.Default.PhoneAndroid),
+    MEDIA("media", "Media", Icons.Default.MusicNote),
+    GAMEPAD("gamepad", "Gamepad", Icons.Default.Gamepad)
 }
 
 @Composable
@@ -44,20 +51,19 @@ fun ControlsHubScreen(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         LazyRow(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(ControlTab.entries) { tab ->
-                Button(
-                    onClick = { onSelectTab(tab) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selectedTab == tab) NexusColors.AccentBlue else NexusColors.SurfaceElevated
-                    )
-                ) {
-                    Text(tab.label)
-                }
+            items(ControlTab.entries, key = { it.id }) { tab ->
+                NexusChip(
+                    label = tab.label,
+                    icon = tab.icon,
+                    selected = selectedTab == tab,
+                    onClick = { onSelectTab(tab) }
+                )
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = NexusColors.BorderSubtle)
 
         when (selectedTab) {
             ControlTab.TOUCHPAD -> TouchpadScreen(

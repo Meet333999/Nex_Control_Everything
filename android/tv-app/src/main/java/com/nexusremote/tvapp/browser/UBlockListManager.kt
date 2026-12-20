@@ -106,18 +106,50 @@ class UBlockListManager(
     init {
         engine.strictThirdPartyScriptsAndFrames = prefs.getBoolean("strict_3p", false)
         engine.killOverlayClickHijacks = prefs.getBoolean("kill_overlays", true)
+        engine.youtubeAdSkipEnabled = prefs.getBoolean("youtube_ad_skip", true)
         engine.updateSiteTrustSettings(
             trusted = prefs.getStringSet("trusted_sites", emptySet()).orEmpty(),
             thirdPartyAllowed = prefs.getStringSet("3p_allowed_sites", emptySet()).orEmpty()
         )
+        // Compile small bundled offline lists synchronously so the very first WebView page load
+        // is already protected instead of racing against IO initialization.
+        compileBundledListsSync()
+    }
+
+    private fun compileBundledListsSync() {
+        val bundled = loadBundledAssets()
+        val myFilters = getMyFilters()
+        if (myFilters.isNotBlank()) {
+            bundled.add("My Filters" to myFilters.lineSequence())
+        }
+        engine.compileLists(bundled)
+        _totalRules.value = engine.getRuleCount()
+    }
+
+    private fun loadBundledAssets(): ArrayList<Pair<String, Sequence<String>>> {
+        val lists = ArrayList<Pair<String, Sequence<String>>>()
+        listOf("ublock/core_filters.txt", "ublock/popups_vast.txt", "ublock/cosmetic_rules.txt").forEach { assetPath ->
+            runCatching {
+                val content = context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                lists.add("Bundled ($assetPath)" to content.lineSequence())
+            }
+        }
+        return lists
     }
 
     fun initializeAsync(autoFetchMissingLists: Boolean = true) {
         scope.launch {
             recompileFromDisk()
             if (autoFetchMissingLists) {
-                val missingEnabled = subscriptions.any { isListEnabled(it.id) && !listFile(it.id).exists() }
-                if (missingEnabled) {
+                val now = System.currentTimeMillis()
+                val staleThresholdMs = 4L * 24L * 60L * 60L * 1000L // 4 days
+                val needsUpdate = subscriptions.any { sub ->
+                    if (!isListEnabled(sub.id)) return@any false
+                    val f = listFile(sub.id)
+                    val ts = prefs.getLong("list_ts_${sub.id}", 0L)
+                    !f.exists() || (now - ts) > staleThresholdMs
+                }
+                if (needsUpdate) {
                     updateAllEnabledListsInternal()
                 }
             }
@@ -142,6 +174,11 @@ class UBlockListManager(
     fun setKillOverlays(enabled: Boolean) {
         engine.killOverlayClickHijacks = enabled
         prefs.edit().putBoolean("kill_overlays", enabled).apply()
+    }
+
+    fun setYoutubeAdSkip(enabled: Boolean) {
+        engine.youtubeAdSkipEnabled = enabled
+        prefs.edit().putBoolean("youtube_ad_skip", enabled).apply()
     }
 
     fun toggleSiteTrusted(siteHost: String) {
@@ -234,17 +271,8 @@ class UBlockListManager(
     }
 
     private fun recompileFromDisk() {
-        val lists = ArrayList<Pair<String, Sequence<String>>>()
+        val lists = loadBundledAssets()
 
-        // 1. Always load bundled offline uBlock starter packs from APK assets
-        listOf("ublock/core_filters.txt", "ublock/popups_vast.txt", "ublock/cosmetic_rules.txt").forEach { assetPath ->
-            runCatching {
-                val content = context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                lists.add("Bundled ($assetPath)" to content.lineSequence())
-            }
-        }
-
-        // 2. Load downloaded official filter subscriptions from cache
         val uiStates = ArrayList<SubscriptionUiState>()
         for (sub in subscriptions) {
             val enabled = isListEnabled(sub.id)
@@ -272,7 +300,6 @@ class UBlockListManager(
             )
         }
 
-        // 3. User custom filters & zapped elements
         val myFilters = getMyFilters()
         if (myFilters.isNotBlank()) {
             lists.add("My Filters" to myFilters.lineSequence())

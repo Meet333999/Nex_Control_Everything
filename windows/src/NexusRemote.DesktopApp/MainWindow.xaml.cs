@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using NexusRemote.DesktopApp.ViewModels;
 
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
         DataContext = vm;
         vm.PropertyChanged += OnViewModelPropertyChanged;
         UpdateVisiblePanel(vm.SelectedNav);
+        UpdateResponsiveColumns(ActualWidth > 0 ? ActualWidth : Width);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -29,6 +31,17 @@ public partial class MainWindow : Window
         {
             UpdateVisiblePanel(_vm.SelectedNav);
         }
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateResponsiveColumns(e.NewSize.Width);
+    }
+
+    private void UpdateResponsiveColumns(double windowWidth)
+    {
+        DashboardStatsGrid.Columns = windowWidth >= 1040 ? 3 : 1;
+        TvActivityGrid.Columns = windowWidth >= 980 ? 2 : 1;
     }
 
     private void UpdateVisiblePanel(string nav)
@@ -40,6 +53,19 @@ public partial class MainWindow : Window
         PanelMedia.Visibility = nav == "Media" ? Visibility.Visible : Visibility.Collapsed;
         PanelTvMode.Visibility = nav == "TV Mode" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = nav == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        SetActiveNavButton(NavDashboard, nav == "Dashboard");
+        SetActiveNavButton(NavDevices, nav == "Devices");
+        SetActiveNavButton(NavSessions, nav == "Remote Sessions");
+        SetActiveNavButton(NavFiles, nav == "File Transfer");
+        SetActiveNavButton(NavMedia, nav == "Media");
+        SetActiveNavButton(NavTvMode, nav == "TV Mode");
+        SetActiveNavButton(NavSettings, nav == "Settings");
+    }
+
+    private static void SetActiveNavButton(System.Windows.Controls.Button button, bool isActive)
+    {
+        button.Tag = isActive ? "Active" : null;
     }
 
     private void TvTouchpad_MouseDown(object sender, MouseButtonEventArgs e)

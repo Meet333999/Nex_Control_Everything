@@ -5,19 +5,30 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -41,13 +52,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexusremote.core.network.ConnectionStatus
 import com.nexusremote.core.network.NexusConnectionManager
 import com.nexusremote.core.storage.NexusDao
+import com.nexusremote.core.ui.components.NexusActionTile
 import com.nexusremote.core.ui.components.NexusCard
+import com.nexusremote.core.ui.components.NexusChip
 import com.nexusremote.core.ui.components.NexusEmptyState
 import com.nexusremote.core.ui.components.NexusErrorBanner
+import com.nexusremote.core.ui.components.NexusIconBadge
+import com.nexusremote.core.ui.components.NexusStatusPill
 import com.nexusremote.core.ui.theme.NexusColors
 import kotlinx.coroutines.launch
 
@@ -115,13 +132,17 @@ fun FileTransferScreen(
     if (conflictJob != null) {
         AlertDialog(
             onDismissRequest = { repo.resolveConflict(conflictJob.id, "cancel") },
+            containerColor = NexusColors.Surface,
             title = { Text("File Already Exists on PC") },
             text = { Text("'${conflictJob.fileName}' already exists in the destination folder. Choose an action:") },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = { repo.resolveConflict(conflictJob.id, "skip") }) { Text("Skip") }
                     TextButton(onClick = { repo.resolveConflict(conflictJob.id, "rename") }) { Text("Rename") }
-                    Button(onClick = { repo.resolveConflict(conflictJob.id, "replace") }) { Text("Replace") }
+                    Button(
+                        onClick = { repo.resolveConflict(conflictJob.id, "replace") },
+                        shape = RoundedCornerShape(10.dp)
+                    ) { Text("Replace") }
                 }
             },
             dismissButton = {
@@ -131,13 +152,34 @@ fun FileTransferScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-        Text("Bidirectional File Transfer", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
+        Text(
+            "File Transfer",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "Browse allowed PC folders & send files over encrypted HTTPS",
+            style = MaterialTheme.typography.labelSmall,
+            color = NexusColors.TextMuted
+        )
+        Spacer(Modifier.height(10.dp))
 
         TabRow(selectedTabIndex = selectedTab, containerColor = NexusColors.Surface) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("PC Files") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Send to PC") })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Transfers (${jobs.size})") })
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                text = { Text("PC Files", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                text = { Text("Send to PC", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            )
+            Tab(
+                selected = selectedTab == 2,
+                onClick = { selectedTab = 2 },
+                text = { Text("Queue (${jobs.size})", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            )
         }
 
         Spacer(Modifier.height(10.dp))
@@ -157,21 +199,39 @@ fun FileTransferScreen(
 
         when (selectedTab) {
             0 -> {
-                // Root folder chips
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    roots.forEach { r ->
-                        OutlinedButton(onClick = {
-                            currentRoot = r
-                            currentPath = ""
-                            selectedFiles = emptySet()
-                            loadDirectory(r.id, "")
-                        }) { Text(r.displayName) }
+                // Scrollable root folder selector with clear active highlight
+                if (roots.isNotEmpty()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(roots, key = { it.id }) { r ->
+                            NexusChip(
+                                label = r.displayName,
+                                icon = Icons.Default.Folder,
+                                selected = currentRoot?.id == r.id,
+                                onClick = {
+                                    currentRoot = r
+                                    currentPath = ""
+                                    selectedFiles = emptySet()
+                                    loadDirectory(r.id, "")
+                                }
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
+
+                // Breadcrumb path
+                Text(
+                    text = "/${currentRoot?.displayName ?: "PC"}${if (currentPath.isNotEmpty()) "/$currentPath" else ""}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NexusColors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Spacer(Modifier.height(6.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -182,87 +242,133 @@ fun FileTransferScreen(
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
-                        placeholder = { Text("Search in folder...") }
+                        placeholder = { Text("Search in folder...") },
+                        leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) }
                     )
-                    Button(onClick = {
-                        currentRoot?.let { loadDirectory(it.id, currentPath, searchQuery) }
-                    }) { Text("Search") }
+                    Button(
+                        onClick = { currentRoot?.let { loadDirectory(it.id, currentPath, searchQuery) } },
+                        modifier = Modifier.height(52.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) { Text("Find") }
                 }
 
                 if (currentPath.isNotEmpty() || selectedFiles.isNotEmpty()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (currentPath.isNotEmpty()) {
-                            OutlinedButton(onClick = {
-                                val parent = currentPath.substringBeforeLast('/', "")
-                                currentPath = if (parent == currentPath) "" else parent
-                                currentRoot?.let { loadDirectory(it.id, currentPath) }
-                            }) { Text(".. Up") }
+                            OutlinedButton(
+                                onClick = {
+                                    val parent = currentPath.substringBeforeLast('/', "")
+                                    currentPath = if (parent == currentPath) "" else parent
+                                    currentRoot?.let { loadDirectory(it.id, currentPath) }
+                                },
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text(".. Up") }
+                        } else {
+                            Spacer(Modifier.width(1.dp))
                         }
                         if (selectedFiles.isNotEmpty()) {
-                            Button(onClick = {
-                                val rootId = currentRoot?.id ?: return@Button
-                                entries.filter { !it.isDirectory && selectedFiles.contains(it.relativePath) }
-                                    .forEach { repo.enqueueDownload(rootId, it) }
-                                selectedFiles = emptySet()
-                                selectedTab = 2
-                            }) { Text("Download Selected (${selectedFiles.size})") }
+                            Button(
+                                onClick = {
+                                    val rootId = currentRoot?.id ?: return@Button
+                                    entries.filter { !it.isDirectory && selectedFiles.contains(it.relativePath) }
+                                        .forEach { repo.enqueueDownload(rootId, it) }
+                                    selectedFiles = emptySet()
+                                    selectedTab = 2
+                                },
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Download (${selectedFiles.size})")
+                            }
                         }
                     }
+                } else {
+                    Spacer(Modifier.height(8.dp))
                 }
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(entries, key = { it.relativePath }) { entry ->
-                        NexusCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                if (entry.isDirectory) {
-                                    currentPath = entry.relativePath
-                                    selectedFiles = emptySet()
-                                    currentRoot?.let { loadDirectory(it.id, currentPath) }
-                                } else {
-                                    selectedFiles = if (selectedFiles.contains(entry.relativePath))
-                                        selectedFiles - entry.relativePath
-                                    else
-                                        selectedFiles + entry.relativePath
-                                }
-                            }
-                        ) {
-                            Row(
+                if (entries.isEmpty()) {
+                    NexusEmptyState(
+                        icon = Icons.Default.Folder,
+                        title = "Folder is empty",
+                        subtitle = if (searchQuery.isBlank()) "No files found in this directory." else "No items match '$searchQuery'."
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(entries, key = { it.relativePath }) { entry ->
+                            val isSelected = selectedFiles.contains(entry.relativePath)
+                            NexusCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    if (!entry.isDirectory) {
-                                        Checkbox(
-                                            checked = selectedFiles.contains(entry.relativePath),
-                                            onCheckedChange = { checked ->
-                                                selectedFiles = if (checked) selectedFiles + entry.relativePath else selectedFiles - entry.relativePath
-                                            }
-                                        )
+                                contentPadding = PaddingValues(10.dp),
+                                borderColor = if (isSelected) NexusColors.AccentBlue.copy(alpha = 0.65f) else NexusColors.Border,
+                                onClick = {
+                                    if (entry.isDirectory) {
+                                        currentPath = entry.relativePath
+                                        selectedFiles = emptySet()
+                                        currentRoot?.let { loadDirectory(it.id, currentPath) }
                                     } else {
-                                        Icon(Icons.Default.Folder, null, tint = NexusColors.AccentBlue, modifier = Modifier.padding(end = 10.dp))
-                                    }
-                                    Column {
-                                        Text(entry.name, style = MaterialTheme.typography.titleMedium)
-                                        if (!entry.isDirectory) {
-                                            Text("${entry.sizeBytes / 1024} KB", style = MaterialTheme.typography.labelSmall)
-                                        }
+                                        selectedFiles = if (isSelected) selectedFiles - entry.relativePath else selectedFiles + entry.relativePath
                                     }
                                 }
-                                if (!entry.isDirectory) {
-                                    OutlinedButton(onClick = {
-                                        currentRoot?.let {
-                                            repo.enqueueDownload(it.id, entry)
-                                            selectedTab = 2
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                        if (!entry.isDirectory) {
+                                            Checkbox(
+                                                checked = isSelected,
+                                                onCheckedChange = { checked ->
+                                                    selectedFiles = if (checked) selectedFiles + entry.relativePath else selectedFiles - entry.relativePath
+                                                }
+                                            )
+                                        } else {
+                                            NexusIconBadge(
+                                                icon = Icons.Default.Folder,
+                                                tint = NexusColors.AccentBlue,
+                                                size = 36.dp,
+                                                modifier = Modifier.padding(end = 10.dp)
+                                            )
                                         }
-                                    }) { Icon(Icons.Default.Download, "Download") }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                entry.name,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!entry.isDirectory) {
+                                                Text(
+                                                    formatBytes(entry.sizeBytes),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = NexusColors.TextMuted
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (!entry.isDirectory) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                currentRoot?.let {
+                                                    repo.enqueueDownload(it.id, entry)
+                                                    selectedTab = 2
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        ) {
+                                            Icon(Icons.Default.Download, "Download", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -271,78 +377,164 @@ fun FileTransferScreen(
             }
 
             1 -> {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     NexusCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("Upload via Android Storage Access Framework", style = MaterialTheme.typography.titleMedium)
+                        Text("Send Files to PC", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Destination on PC: ${currentRoot?.displayName ?: "Downloads"} / $currentPath", style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = { multiFilePicker.launch(arrayOf("*/*")) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.UploadFile, null)
-                                Spacer(Modifier.padding(4.dp))
-                                Text("Browse Any Files")
-                            }
+                        Text(
+                            "Destination: ${currentRoot?.displayName ?: "Downloads"}${if (currentPath.isNotEmpty()) "/$currentPath" else ""}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NexusColors.TextSecondary
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = { multiFilePicker.launch(arrayOf("*/*")) },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.UploadFile, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Browse Any File on Phone")
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { mediaPicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("Images") }
-                        OutlinedButton(onClick = { mediaPicker.launch("video/*") }, modifier = Modifier.weight(1f)) { Text("Videos") }
-                        OutlinedButton(onClick = { mediaPicker.launch("audio/*") }, modifier = Modifier.weight(1f)) { Text("Audio") }
-                        OutlinedButton(onClick = { multiFilePicker.launch(arrayOf("application/pdf", "text/*")) }, modifier = Modifier.weight(1f)) { Text("Docs") }
+
+                    Text("Quick Categories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NexusActionTile(
+                            title = "Images",
+                            subtitle = "Photos & PNG",
+                            icon = Icons.Default.Image,
+                            tint = NexusColors.Info,
+                            onClick = { mediaPicker.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        NexusActionTile(
+                            title = "Videos",
+                            subtitle = "MP4, MKV, MOV",
+                            icon = Icons.Default.VideoFile,
+                            tint = NexusColors.AccentViolet,
+                            onClick = { mediaPicker.launch("video/*") },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NexusActionTile(
+                            title = "Audio",
+                            subtitle = "Music & voice",
+                            icon = Icons.Default.AudioFile,
+                            tint = NexusColors.Success,
+                            onClick = { mediaPicker.launch("audio/*") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        NexusActionTile(
+                            title = "Documents",
+                            subtitle = "PDF & text",
+                            icon = Icons.Default.Description,
+                            tint = NexusColors.Warning,
+                            onClick = { multiFilePicker.launch(arrayOf("application/pdf", "text/*")) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
 
             2 -> {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(jobs, key = { it.id }) { job ->
-                        NexusCard(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(job.fileName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                Text(job.direction, style = MaterialTheme.typography.labelMedium, color = NexusColors.AccentBlue)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            val pct = if (job.totalBytes > 0) (job.bytesTransferred.toFloat() / job.totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
-                            LinearProgressIndicator(progress = { pct }, modifier = Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("${job.status.name} • ${job.message}", style = MaterialTheme.typography.labelSmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (job.status == TransferStatus.RUNNING) {
-                                        TextButton(onClick = { repo.pauseJob(job.id) }) { Text("Pause") }
-                                    } else if (job.status == TransferStatus.PAUSED) {
-                                        TextButton(onClick = { repo.resumeJob(job.id) }) { Text("Resume") }
-                                    }
-                                    if (job.status == TransferStatus.RUNNING || job.status == TransferStatus.PAUSED) {
-                                        TextButton(onClick = { repo.cancelJob(job.id) }) { Text("Cancel") }
+                if (jobs.isEmpty() && history.isEmpty()) {
+                    NexusEmptyState(
+                        icon = Icons.Default.SwapVert,
+                        title = "No transfers yet",
+                        subtitle = "Download files from PC Files or upload files from Send to PC to see live progress here."
+                    )
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(jobs, key = { it.id }) { job ->
+                            NexusCard(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        job.fileName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    NexusStatusPill(label = job.direction, color = NexusColors.AccentBlue)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                val pct = if (job.totalBytes > 0) (job.bytesTransferred.toFloat() / job.totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+                                LinearProgressIndicator(
+                                    progress = { pct },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = NexusColors.AccentBlue,
+                                    trackColor = NexusColors.SurfaceElevated
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "${job.status.name} • ${job.message}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NexusColors.TextMuted,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (job.status == TransferStatus.RUNNING) {
+                                            TextButton(onClick = { repo.pauseJob(job.id) }) { Text("Pause") }
+                                        } else if (job.status == TransferStatus.PAUSED) {
+                                            TextButton(onClick = { repo.resumeJob(job.id) }) { Text("Resume") }
+                                        }
+                                        if (job.status == TransferStatus.RUNNING || job.status == TransferStatus.PAUSED) {
+                                            TextButton(onClick = { repo.cancelJob(job.id) }) { Text("Cancel") }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    if (history.isNotEmpty()) {
-                        item {
-                            Text("Recent Completed History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                        }
-                        items(history, key = { it.id }) { h ->
-                            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.InsertDriveFile, null, tint = NexusColors.TextSecondary, modifier = Modifier.padding(end = 8.dp))
-                                        Text(h.fileName, style = MaterialTheme.typography.bodyLarge)
+                        if (history.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "Recent History",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+                            items(history, key = { it.id }) { h ->
+                                NexusCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                            Icon(
+                                                Icons.Default.InsertDriveFile,
+                                                null,
+                                                tint = NexusColors.TextSecondary,
+                                                modifier = Modifier.padding(end = 8.dp).size(18.dp)
+                                            )
+                                            Text(
+                                                h.fileName,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(h.status, color = NexusColors.Success, style = MaterialTheme.typography.labelMedium)
                                     }
-                                    Text(h.status, color = NexusColors.Success, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -351,4 +543,13 @@ fun FileTransferScreen(
             }
         }
     }
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes B"
+    val kb = bytes / 1024.0
+    if (kb < 1024.0) return String.format("%.1f KB", kb)
+    val mb = kb / 1024.0
+    if (mb < 1024.0) return String.format("%.1f MB", mb)
+    return String.format("%.2f GB", mb / 1024.0)
 }

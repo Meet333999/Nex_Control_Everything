@@ -43,6 +43,15 @@ public partial class VideoPlayerWindow : Window
                 case "seek" when value.HasValue:
                     Player.Position = TimeSpan.FromSeconds(Math.Max(0, value.Value));
                     break;
+                case "seek_delta" when value.HasValue:
+                    {
+                        var target = Player.Position + TimeSpan.FromSeconds(value.Value);
+                        if (target < TimeSpan.Zero) target = TimeSpan.Zero;
+                        if (Player.NaturalDuration.HasTimeSpan && target > Player.NaturalDuration.TimeSpan)
+                            target = Player.NaturalDuration.TimeSpan;
+                        Player.Position = target;
+                    }
+                    break;
                 case "volume" when value.HasValue:
                     Player.Volume = Math.Clamp(value.Value / 100.0, 0.0, 1.0);
                     break;

@@ -69,4 +69,45 @@ class UBlockFilterEngineTest {
         engine.updateSiteTrustSettings(trusted = setOf("movies.example.org"), thirdPartyAllowed = emptySet())
         assertFalse(engine.evaluateRequest("https://shady-pop-network.xyz/loader.js", "https://movies.example.org/play", RequestType.SCRIPT).blocked)
     }
+
+    @Test
+    fun generichideDocumentExceptionsAndImportantRulesWorkCorrectly() {
+        val engine = UBlockFilterEngine()
+        engine.compileLists(
+            listOf(
+                "EasyListSim" to """
+                    @@||youtube.com^${'$'}generichide
+                    @@||news.example.com^${'$'}elemhide
+                    @@||video.example.org^${'$'}document
+                    ||video.example.org/ads/
+                    @@||doubleclick.net^
+                    ||doubleclick.net^${'$'}important
+                    ||youtube.com/pagead/${'$'}important
+                    ||cdn.example.net/banner/*${'$'}~image
+                    ||badsite.test^${'$'}badfilter
+                    ##.valid-ad
+                    ##div:has-text(Sponsored)
+                    ##.broken[attr=1
+                """.trimIndent().lineSequence()
+            )
+        )
+
+        // $generichide / $elemhide must NOT whitelist network ad blocking!
+        assertTrue(engine.evaluateRequest("https://www.youtube.com/pagead/viewthroughconversion/", "https://www.youtube.com/watch?v=1", RequestType.XHR).blocked)
+        // $important must override @@ exception
+        assertTrue(engine.evaluateRequest("https://pubads.g.doubleclick.net/gampad/ads", "https://news.example.com", RequestType.XHR).blocked)
+        // $document exception only applies to DOCUMENT navigation, not subresources
+        assertFalse(engine.evaluateRequest("https://video.example.org/watch", "https://video.example.org", RequestType.DOCUMENT).blocked)
+        assertTrue(engine.evaluateRequest("https://video.example.org/ads/banner.js", "https://video.example.org/watch", RequestType.SCRIPT).blocked)
+        // $badfilter must NOT turn into a domain block rule
+        assertFalse(engine.evaluateRequest("https://badsite.test/page", "https://other.test", RequestType.DOCUMENT).blocked)
+        // $~image negation skips IMAGE requests while blocking SCRIPT
+        assertTrue(engine.evaluateRequest("https://cdn.example.net/banner/ad.js", "https://news.example.com", RequestType.SCRIPT).blocked)
+        assertFalse(engine.evaluateRequest("https://cdn.example.net/banner/logo.png", "https://news.example.com", RequestType.IMAGE).blocked)
+        // Cosmetic selector sanitizer drops invalid/procedural rules so CSS stays valid
+        val sels = engine.getCosmeticSelectorsForHost("news.example.com")
+        assertTrue(sels.contains(".valid-ad"))
+        assertFalse(sels.any { it.contains("has-text") })
+        assertFalse(sels.any { it.contains(".broken") })
+    }
 }

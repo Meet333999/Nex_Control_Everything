@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mouse
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -32,10 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nexusremote.core.network.NexusConnectionManager
 import com.nexusremote.core.ui.components.NexusCard
+import com.nexusremote.core.ui.components.NexusChip
 import com.nexusremote.core.ui.components.NexusStatusPill
 import com.nexusremote.core.ui.theme.NexusColors
 import kotlin.math.abs
@@ -83,25 +92,32 @@ fun TouchpadScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isDragging) "Touchpad (Drag)" else "Touchpad",
-                    style = MaterialTheme.typography.titleLarge
+                    text = if (isDragging) "Touchpad • Dragging" else "Touchpad",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
                 )
                 NexusStatusPill(
                     label = if (udpReady) "UDP Fast" else "WSS",
                     color = if (udpReady) NexusColors.Success else NexusColors.Info
                 )
             }
-            Button(
-                onClick = { showSettings = !showSettings },
-                colors = ButtonDefaults.buttonColors(containerColor = NexusColors.SurfaceElevated)
-            ) {
-                Text(if (showSettings) "Hide Tuning" else "Sensitivity")
-            }
+            NexusChip(
+                label = if (showSettings) "Done" else "Tuning",
+                icon = Icons.Default.Tune,
+                selected = showSettings,
+                onClick = { showSettings = !showSettings }
+            )
         }
 
         if (showSettings) {
             NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Cursor Sensitivity (${String.format("%.1fx", sensitivity)})", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Cursor Sensitivity", style = MaterialTheme.typography.labelMedium)
+                    Text(String.format("%.1fx", sensitivity), style = MaterialTheme.typography.labelMedium, color = NexusColors.AccentBlue)
+                }
                 Slider(
                     value = sensitivity,
                     onValueChange = {
@@ -111,7 +127,13 @@ fun TouchpadScreen(
                     valueRange = 0.4f..4.0f,
                     colors = SliderDefaults.colors(thumbColor = NexusColors.AccentBlue, activeTrackColor = NexusColors.AccentBlue)
                 )
-                Text("Two-Finger Scroll Speed (${String.format("%.1fx", scrollSpeed)})", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Two-Finger Scroll Speed", style = MaterialTheme.typography.labelMedium)
+                    Text(String.format("%.1fx", scrollSpeed), style = MaterialTheme.typography.labelMedium, color = NexusColors.AccentViolet)
+                }
                 Slider(
                     value = scrollSpeed,
                     onValueChange = {
@@ -124,15 +146,41 @@ fun TouchpadScreen(
             }
         }
 
+        val padShape = RoundedCornerShape(16.dp)
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(NexusColors.Surface, RoundedCornerShape(14.dp))
+                .background(NexusColors.Surface, padShape)
                 .border(
                     BorderStroke(1.dp, if (isDragging) NexusColors.AccentBlue else NexusColors.Border),
-                    RoundedCornerShape(14.dp)
+                    padShape
                 )
+                .drawBehind {
+                    // Lightweight subtle corner ticks and right scroll rail hint (zero allocations)
+                    val tick = 18.dp.toPx()
+                    val pad = 16.dp.toPx()
+                    val stroke = 2.dp.toPx()
+                    val tickColor = if (isDragging) NexusColors.AccentBlue else NexusColors.Border
+                    // Top-left
+                    drawLine(tickColor, Offset(pad, pad), Offset(pad + tick, pad), stroke)
+                    drawLine(tickColor, Offset(pad, pad), Offset(pad, pad + tick), stroke)
+                    // Top-right
+                    drawLine(tickColor, Offset(size.width - pad, pad), Offset(size.width - pad - tick, pad), stroke)
+                    drawLine(tickColor, Offset(size.width - pad, pad), Offset(size.width - pad, pad + tick), stroke)
+                    // Bottom-left
+                    drawLine(tickColor, Offset(pad, size.height - pad), Offset(pad + tick, size.height - pad), stroke)
+                    drawLine(tickColor, Offset(pad, size.height - pad), Offset(pad, size.height - pad - tick), stroke)
+                    // Bottom-right
+                    drawLine(tickColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - tick, size.height - pad), stroke)
+                    drawLine(tickColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - tick), stroke)
+                    // Faint center crosshair
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val cross = 8.dp.toPx()
+                    drawLine(NexusColors.BorderSubtle, Offset(cx - cross, cy), Offset(cx + cross, cy), 1.5f)
+                    drawLine(NexusColors.BorderSubtle, Offset(cx, cy - cross), Offset(cx, cy + cross), 1.5f)
+                }
                 .pointerInteropFilter { event ->
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
@@ -194,7 +242,6 @@ fun TouchpadScreen(
                                     isDragging = true
                                     connection.sendMouseClick(1, 1) // Left Down
                                 }
-                                // Clamp single-frame spikes and send sub-pixel delta to batcher
                                 val scaledDx = (dx * sensitivity).coerceIn(-250f, 250f)
                                 val scaledDy = (dy * sensitivity).coerceIn(-250f, 250f)
                                 connection.mouseBatcher.enqueueDelta(scaledDx, scaledDy)
@@ -233,9 +280,23 @@ fun TouchpadScreen(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("1-Finger Move / Tap / Long-Press Drag", color = NexusColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(4.dp))
-                Text("2-Finger Scroll / 2-Finger Tap = Right Click", color = NexusColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                Icon(
+                    imageVector = Icons.Default.Mouse,
+                    contentDescription = null,
+                    tint = NexusColors.TextMuted.copy(alpha = 0.5f)
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "1-Finger Move • Tap • Hold to Drag",
+                    color = NexusColors.TextMuted,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "2-Finger Scroll • 2-Finger Tap = Right Click",
+                    color = NexusColors.TextMuted.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
         }
 
@@ -246,18 +307,21 @@ fun TouchpadScreen(
             Button(
                 onClick = { connection.sendMouseClick(1, 3) },
                 modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = NexusColors.SurfaceElevated)
-            ) { Text("Left") }
+            ) { Text("Left Click", maxLines = 1) }
             Button(
                 onClick = { connection.sendMouseClick(3, 3) },
-                modifier = Modifier.weight(0.7f).height(52.dp),
+                modifier = Modifier.width(68.dp).height(52.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = NexusColors.SurfaceElevated)
-            ) { Text("Mid") }
+            ) { Text("Mid", maxLines = 1) }
             Button(
                 onClick = { connection.sendMouseClick(2, 3) },
                 modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = NexusColors.SurfaceElevated)
-            ) { Text("Right") }
+            ) { Text("Right Click", maxLines = 1) }
         }
     }
 }
